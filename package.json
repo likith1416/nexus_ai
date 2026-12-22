@@ -1,0 +1,7 @@
+{
+  "name": "nexus-ai-smart-home",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NEXUS AI - 3D Smart Home Gesture Control Dashboard (Vercel-ready)"
+}

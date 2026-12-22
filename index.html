@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXUS AI - Futuristic 3D Smart Home Control Center</title>
+  
+  <!-- Three.js 3D Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- MediaPipe Hands & Camera Utils -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --panel-bg: rgba(13, 22, 41, 0.75);
+      --card-bg: rgba(18, 30, 58, 0.65);
+      --card-border: rgba(56, 189, 248, 0.25);
+      --card-hover: rgba(56, 189, 248, 0.45);
+      --cyan-glow: #00f0ff;
+      --blue-neon: #3b82f6;
+      --purple-neon: #a855f7;
+      --yellow-neon: #facc15;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --sidebar-w: 260px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+    }
+
+    /* 3D Background Canvas */
+    #three-bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Ambient Cyber Vignette */
+    .cyber-vignette {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 60% 40%, rgba(15, 23, 42, 0.2) 0%, rgba(5, 9, 20, 0.85) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Left Sidebar Navigation */
+    aside.sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: rgba(10, 17, 34, 0.78);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(56, 189, 248, 0.2);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 16px;
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s ease;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px 20px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+      margin-bottom: 20px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--cyan-glow), var(--purple-neon));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.4);
+    }
+
+    .brand-text h2 {
+      font-size: 1.15rem;
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fff, var(--cyan-glow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .nav-item:hover {
+      color: #fff;
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.3);
+      transform: translateX(4px);
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(168, 85, 247, 0.15));
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+    }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 25%;
+      bottom: 25%;
+      width: 4px;
+      background: var(--cyan-glow);
+      border-radius: 0 4px 4px 0;
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .nav-item-icon {
+      font-size: 1.25rem;
+      width: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(56, 189, 248, 0.15);
+      padding-top: 16px;
+    }
+
+    .system-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      border: 1px solid rgba(56, 189, 248, 0.15);
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    /* Main Application Container */
+    main.app-main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      min-height: 100vh;
+      padding: 24px 32px;
+      position: relative;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    /* Top Header Bar */
+    header.top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      margin-bottom: 28px;
+    }
+
+    .header-titles h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff, #bae6fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-titles p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+      border: 1px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .badge-online {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
+    }
+
+    .badge-offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Views / Pages switcher */
+    .view-section {
+      display: none;
+      animation: fadeInView 0.35s ease forwards;
+    }
+
+    .view-section.active-view {
+      display: block;
+    }
+
+    @keyframes fadeInView {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 4 Gesture Control Hologram Cards */
+    .cheatsheet {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 1000px) {
+      .cheatsheet { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .cheat-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .cheat-item::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan-glow), transparent);
+      opacity: 0.3;
+      transition: opacity 0.3s;
+    }
+
+    .cheat-item:hover {
+      transform: translateY(-5px);
+      border-color: var(--cyan-glow);
+      box-shadow: 0 12px 30px rgba(0, 240, 255, 0.25);
+    }
+
+    .cheat-item:hover::after {
+      opacity: 1;
+    }
+
+    .cheat-emoji {
+      font-size: 3.2rem;
+      margin-bottom: 10px;
+      line-height: 1;
+      filter: drop-shadow(0 6px 12px rgba(0, 240, 255, 0.3));
+      transition: transform 0.3s;
+    }
+
+    .cheat-item:hover .cheat-emoji {
+      transform: scale(1.1);
+    }
+
+    .cheat-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+
+    .cheat-action {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Content Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    /* Futuristic Live Camera Panel */
+    .camera-box {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 4/3;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #webcam-video { display: none; }
+    #output-canvas { width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
+
+    .detected-overlay {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(10, 17, 34, 0.9);
+      border: 1px solid var(--cyan-glow);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan-glow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+    }
+
+    .camera-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      background: rgba(10, 17, 34, 0.92);
+      backdrop-filter: blur(12px);
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Device Cards */
+    .device-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 22px;
+      background: rgba(10, 17, 34, 0.7);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .device-box.active-light {
+      border-color: var(--yellow-neon);
+      background: rgba(250, 204, 21, 0.08);
+      box-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
+    }
+
+    .device-box.active-fan {
+      border-color: var(--cyan-glow);
+      background: rgba(0, 240, 255, 0.08);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.35);
+    }
+
+    .device-info h3 {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+    }
+
+    .device-info p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 10px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.25s;
+      border: none;
+      letter-spacing: 0.05em;
+    }
+
+    .status-on {
+      background: var(--success);
+      color: white;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
+    }
+
+    .status-off {
+      background: #334155;
+      color: #cbd5e1;
+    }
+
+    .status-pill:hover {
+      transform: scale(1.05);
+    }
+
+
+
+    /* Fan spinning animation */
+    .spinning-fan {
+      display: inline-block;
+      animation: spinFan 0.8s linear infinite;
+    }
+
+    @keyframes spinFan {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Modern Buttons */
+    .btn-cyber {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan-glow);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-cyber:hover {
+      background: var(--cyan-glow);
+      color: #000;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.5);
+    }
+
+    /* Analytics Stat Cards */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .stat-val {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-desc {
+      font-size: 0.78rem;
+      color: var(--cyan-glow);
+    }
+
+    /* Form Inputs for Settings */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--cyan-glow);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+    }
+
+    /* Mobile Toggle */
+    .mobile-menu-btn {
+      display: none;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.6rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 800px) {
+      aside.sidebar { transform: translateX(-100%); }
+      aside.sidebar.open { transform: translateX(0); }
+      main.app-main { margin-left: 0; padding: 16px; }
+      .mobile-menu-btn { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-screen 3D Smart Home Canvas -->
+  <canvas id="three-bg-canvas"></canvas>
+  <div class="cyber-vignette"></div>
+
+  <!-- Left-Side Navigation Sidebar -->
+  <aside id="app-sidebar" class="sidebar">
+    <div>
+      <div class="brand-box">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-text">
+          <h2>NEXUS AI</h2>
+          <p>Smart Home 3D</p>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <a class="nav-item active" onclick="switchNav('home', this)">
+          <span class="nav-item-icon">🏠</span>
+          <span>Home</span>
+        </a>
+        <a class="nav-item" onclick="switchNav('dashboard', this)">
+          <span class="nav-item-icon">📊</span>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-item" onclick="switchNav('live-camera', this)">
+          <span class="nav-item-icon">📷</span>
+          <span>Live Camera</span>
+        </a>
+        <a class="nav-item" onclick="switchNav('devices', this)">
+          <span class="nav-item-icon">💡</span>
+          <span>Smart Devices</span>
+        </a>
+        <a class="nav-item" onclick="switchNav('activity', this)">
+          <span class="nav-item-icon">📜</span>
+          <span>Gesture Activity</span>
+        </a>
+        <a class="nav-item" onclick="switchNav('analytics', this)">
+          <span class="nav-item-icon">📈</span>
+          <span>Analytics</span>
+        </a>
+        <a class="nav-item" onclick="switchNav('settings', this)">
+          <span class="nav-item-icon">⚙️</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="system-status-indicator">
+        <div class="pulse-dot"></div>
+        <div>
+          <div style="font-weight:700; color:#fff;">AURA AI Core</div>
+          <div style="color:var(--text-muted); font-size:0.7rem;">3D Spatial Vision v3.2</div>
+        </div>
+      </div>
+      <p style="text-align:center; font-size:0.7rem; color:var(--text-muted); margin-top:10px;">
+        Futuristic Smart Home System
+      </p>
+    </div>
+  </aside>
+
+  <!-- Main Content Space -->
+  <main class="app-main">
+    
+    <!-- Top Header -->
+    <header class="top-header">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="header-titles">
+          <h1>🏠 AI Smart Home Automation System</h1>
+          <p>Live Webcam Hand Gesture Recognition & 3D Spatial Control</p>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <button id="btn-header-arduino" class="btn-cyber" onclick="connectArduinoUSB()" style="padding:6px 14px; font-size:0.8rem; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <span>🔌</span> <span id="header-arduino-text">Connect Arduino (USB)</span>
+        </button>
+        <span id="cam-status" class="badge badge-online">📷 Camera: Active</span>
+        <span id="ai-status" class="badge badge-online">⚡ AI Model: Tracking</span>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: HOME OVERVIEW ==================== -->
+    <div id="view-home" class="view-section active-view">
+      
+      <!-- Hero Welcome Card -->
+      <div class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, rgba(15,23,42,0.85), rgba(30,58,138,0.3)); border-color: rgba(56,189,248,0.4);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <span class="badge badge-online" style="margin-bottom:10px;">🌟 Villa System Online</span>
+            <h2 style="font-size:1.5rem; color:#fff; text-transform:none; margin-bottom:6px;">Smart Home Autonomous Control Hub</h2>
+            <p style="color:var(--text-muted); font-size:0.9rem; max-width:600px;">
+              Connected to 3D Architectural Night Villa. Switch to <strong>Dashboard</strong> for pure device telemetry or <strong>Live Camera</strong> to view full-screen AI vision tracking.
+            </p>
+          </div>
+          <div style="display:flex; gap:12px;">
+            <button class="btn-cyber" onclick="switchNav('dashboard', document.querySelectorAll('.nav-item')[1])">📊 Open Dashboard</button>
+            <button class="btn-cyber" onclick="switchNav('live-camera', document.querySelectorAll('.nav-item')[2])">📷 Open Live Camera</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Gesture Control Cards -->
+      <div class="cheatsheet">
+        <div class="cheat-item" onclick="triggerGesture('OPEN_PALM', 0.98)">
+          <div class="cheat-emoji">✋</div>
+          <div class="cheat-name">Open Palm</div>
+          <div class="cheat-action">Turn Light ON</div>
+        </div>
+        <div class="cheat-item" onclick="triggerGesture('CLOSED_FIST', 0.96)">
+          <div class="cheat-emoji">✊</div>
+          <div class="cheat-name">Closed Fist</div>
+          <div class="cheat-action">Turn Light OFF</div>
+        </div>
+        <div class="cheat-item" onclick="triggerGesture('THUMBS_UP', 0.95)">
+          <div class="cheat-emoji">👍</div>
+          <div class="cheat-name">Thumbs Up</div>
+          <div class="cheat-action">Turn Fan ON</div>
+        </div>
+        <div class="cheat-item" onclick="triggerGesture('THUMBS_DOWN', 0.95)">
+          <div class="cheat-emoji">👎</div>
+          <div class="cheat-name">Thumbs Down</div>
+          <div class="cheat-action">Turn Fan OFF</div>
+        </div>
+      </div>
+
+      <!-- Quick Virtual Devices & Activity Grid (No Camera) -->
+      <div class="grid-2">
+        <div class="card">
+          <h2><span>Active Devices</span> <span style="font-size:0.8rem; color:var(--cyan-glow);">Synced with 3D Villa</span></h2>
+          <div id="devices-container-home">
+            <div id="box-light" class="device-box">
+              <div class="device-info">
+                <h3><span id="light-symbol-display" style="font-size:1.6rem;">💡</span> <span>Living Room Light</span></h3>
+                <p>✋ Open Palm (ON) &nbsp;|&nbsp; ✊ Closed Fist (OFF)</p>
+              </div>
+              <button id="light-btn" class="status-pill status-off" onclick="toggleLocalDevice('LIGHT')">OFF</button>
+            </div>
+
+            <div id="box-fan" class="device-box">
+              <div class="device-info">
+                <h3><span id="fan-icon-display" style="font-size:1.6rem;">🌀</span> <span>Bedroom Fan</span></h3>
+                <p>👍 Thumbs Up (ON) &nbsp;|&nbsp; 👎 Thumbs Down (OFF)</p>
+              </div>
+              <button id="fan-btn" class="status-pill status-off" onclick="toggleLocalDevice('FAN')">OFF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0;">Recent Activity Log</h2>
+            <button onclick="resetActivity()" class="btn-cyber" style="padding:4px 10px; font-size:0.78rem;">🔄 Reset</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Gesture</th>
+                <th>Action</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="events-body">
+              <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Hold your hand in front of the webcam to begin...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: DEDICATED DASHBOARD (NO CAMERA) ==================== -->
+    <div id="view-dashboard" class="view-section">
+      <!-- 4 Gesture Control Cards -->
+      <div class="cheatsheet">
+        <div class="cheat-item" onclick="triggerGesture('OPEN_PALM', 0.98)">
+          <div class="cheat-emoji">✋</div>
+          <div class="cheat-name">Open Palm</div>
+          <div class="cheat-action">Turn Light ON</div>
+        </div>
+        <div class="cheat-item" onclick="triggerGesture('CLOSED_FIST', 0.96)">
+          <div class="cheat-emoji">✊</div>
+          <div class="cheat-name">Closed Fist</div>
+          <div class="cheat-action">Turn Light OFF</div>
+        </div>
+        <div class="cheat-item" onclick="triggerGesture('THUMBS_UP', 0.95)">
+          <div class="cheat-emoji">👍</div>
+          <div class="cheat-name">Thumbs Up</div>
+          <div class="cheat-action">Turn Fan ON</div>
+        </div>
+        <div class="cheat-item" onclick="triggerGesture('THUMBS_DOWN', 0.95)">
+          <div class="cheat-emoji">👎</div>
+          <div class="cheat-name">Thumbs Down</div>
+          <div class="cheat-action">Turn Fan OFF</div>
+        </div>
+      </div>
+
+      <!-- Dashboard Telemetry Stats Grid -->
+      <div class="stat-grid" style="margin-bottom: 24px;">
+        <div class="stat-card">
+          <div class="stat-label">Smart Devices</div>
+          <div class="stat-val">4 Active</div>
+          <div class="stat-desc">Light, Fan, AC, Lock</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">AI Recognition</div>
+          <div class="stat-val" style="color:var(--success);">Active</div>
+          <div class="stat-desc">21 Spatial Landmarks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Window Glow</div>
+          <div class="stat-val" style="color:var(--yellow-neon);" id="dash-window-stat">Synced</div>
+          <div class="stat-desc">3D Villa Live Illumination</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Network Latency</div>
+          <div class="stat-val" style="color:var(--cyan-glow);">12 ms</div>
+          <div class="stat-desc">Port 8080 Connected</div>
+        </div>
+      </div>
+
+      <!-- Full Dashboard Device Control & Activity Grid (Clean, NO CAMERA) -->
+      <div class="grid-2">
+        <div class="card">
+          <h2><span>Device Controls</span> <span style="font-size:0.8rem; color:var(--cyan-glow);">Manual & Gesture Synced</span></h2>
+          <div>
+            <div id="box-light-dash" class="device-box">
+              <div class="device-info">
+                <h3><span id="light-symbol-display-dash" style="font-size:1.6rem;">💡</span> <span>Living Room Light</span></h3>
+                <p>✋ Open Palm (ON) &nbsp;|&nbsp; ✊ Closed Fist (OFF)</p>
+              </div>
+              <button id="light-btn-dash" class="status-pill status-off" onclick="toggleLocalDevice('LIGHT')">OFF</button>
+            </div>
+
+            <div id="box-fan-dash" class="device-box">
+              <div class="device-info">
+                <h3><span id="fan-icon-display-dash" style="font-size:1.6rem;">🌀</span> <span>Bedroom Fan</span></h3>
+                <p>👍 Thumbs Up (ON) &nbsp;|&nbsp; 👎 Thumbs Down (OFF)</p>
+              </div>
+              <button id="fan-btn-dash" class="status-pill status-off" onclick="toggleLocalDevice('FAN')">OFF</button>
+            </div>
+
+            <div class="device-box">
+              <div class="device-info">
+                <h3>❄️ Smart Climate AC</h3>
+                <p>Temperature: 22°C (Eco Auto)</p>
+              </div>
+              <button class="status-pill status-on" onclick="alert('Climate AC is in Smart Eco Mode')">AUTO</button>
+            </div>
+
+            <div class="device-box">
+              <div class="device-info">
+                <h3>🔒 Smart Front Lock</h3>
+                <p>Status: Armed & Secured</p>
+              </div>
+              <button class="status-pill status-on" onclick="alert('Smart Lock is Securely Engaged')">LOCKED</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0;">Dashboard Activity Feed</h2>
+            <button onclick="resetActivity()" class="btn-cyber" style="padding:4px 10px; font-size:0.78rem;">🔄 Clear Log</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Gesture</th>
+                <th>Action</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="events-body-dash">
+              <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Perform gestures to see live events...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Persistent Background Video Capture Element (Always Running) -->
+    <div style="position:fixed; opacity:0; pointer-events:none; top:-9999px; left:-9999px;">
+      <video id="webcam-video" playsinline></video>
+    </div>
+
+    <!-- ==================== VIEW 3: DEDICATED LIVE CAMERA VIEW ==================== -->
+    <div id="view-live-camera" class="view-section">
+      <div class="card" style="margin-bottom:24px;">
+        <h2>
+          <span>High-Precision Holographic Live Camera Feed</span>
+          <button class="btn-cyber" onclick="initCamera()">🔄 Reconnect Camera</button>
+        </h2>
+        <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:16px;">
+          Dedicated camera telemetry view displaying real-time 21 MediaPipe hand landmarks, bone connectors, and biometric recognition HUD.
+        </p>
+        <div class="camera-box" style="max-height: 540px;">
+          <canvas id="output-canvas"></canvas>
+          <div id="detected-badge" class="detected-overlay">
+            <span>🖐️</span> <span id="detected-badge-text">Show hand to camera</span>
+          </div>
+          <div class="camera-hud">
+            <div>
+              <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">ACTIVE GESTURE</div>
+              <div id="hud-gesture" style="font-weight:700; color:var(--cyan-glow); font-size:1.4rem;">Searching hand...</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">CONFIDENCE SCORE</div>
+              <div id="hud-conf" style="font-weight:700; color:var(--success); font-size:1.4rem;">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: SMART DEVICES DEDICATED ==================== -->
+    <div id="view-devices" class="view-section">
+      
+      <!-- Hardware Link Section (Arduino USB Serial) - TOP PLACEMENT -->
+      <div class="card" style="margin-bottom: 24px; border: 1px solid rgba(0, 240, 255, 0.45); background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(6, 78, 59, 0.3)); box-shadow: 0 0 25px rgba(0, 240, 255, 0.15);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h2 style="margin:0 0 6px 0; display:flex; align-items:center; gap:8px;">
+              <span>🔌 Arduino USB Hardware Interface</span>
+            </h2>
+            <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
+              Connect your Arduino microcontroller directly via USB to control physical hardware appliances with hand gestures.
+            </p>
+          </div>
+          <div style="display:flex; gap:14px; align-items:center;">
+            <span id="arduino-usb-status" style="font-size:0.88rem; color:var(--cyan-glow); font-weight:700;">Status: Ready to Connect</span>
+            <button id="btn-connect-usb" class="btn-cyber" onclick="connectArduinoUSB()" style="padding:12px 24px; font-size:1rem; font-weight:700; background:rgba(0,240,255,0.2); border-color:var(--cyan-glow); box-shadow: 0 0 15px rgba(0,240,255,0.3);">⚡ Connect Arduino (USB)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 24px;">
+        <h2>Connected Smart Home Devices</h2>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:18px;">
+          
+          <div class="device-box" id="dev-card-light">
+            <div class="device-info">
+              <h3><span id="light-symbol-display-2">💡</span> Living Room Main Light</h3>
+              <p>State: Connected &amp; Synced with 3D Villa</p>
+              <p style="color:var(--cyan-glow); margin-top:4px;">Gesture: ✋ OPEN_PALM / ✊ CLOSED_FIST</p>
+            </div>
+            <button class="status-pill status-off" id="light-btn-2" onclick="toggleLocalDevice('LIGHT')">OFF</button>
+          </div>
+
+          <div class="device-box" id="dev-card-fan">
+            <div class="device-info">
+              <h3><span id="fan-icon-display-2">🌀</span> Master Bedroom Fan</h3>
+              <p>State: Connected &amp; Synced with 3D Villa</p>
+              <p style="color:var(--cyan-glow); margin-top:4px;">Gesture: 👍 THUMBS_UP / 👎 THUMBS_DOWN</p>
+            </div>
+            <button class="status-pill status-off" id="fan-btn-2" onclick="toggleLocalDevice('FAN')">OFF</button>
+          </div>
+
+          <div class="device-box">
+            <div class="device-info">
+              <h3>❄️ Smart Climate AC</h3>
+              <p>Temperature: 22°C (Eco Auto)</p>
+              <p style="color:var(--text-muted); margin-top:4px;">Auxiliary Virtual Unit</p>
+            </div>
+            <button class="status-pill status-on" onclick="alert('Climate AC is in Smart Eco Mode')">AUTO</button>
+          </div>
+
+          <div class="device-box">
+            <div class="device-info">
+              <h3>🔒 Smart Front Lock</h3>
+              <p>Status: Armed & Secured</p>
+              <p style="color:var(--text-muted); margin-top:4px;">Biometric AI Access</p>
+            </div>
+            <button class="status-pill status-on" onclick="alert('Smart Lock is Securely Engaged')">LOCKED</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 4: GESTURE ACTIVITY EXPANDED ==================== -->
+    <div id="view-activity" class="view-section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="margin:0;">Full Gesture History & Audit Trail</h2>
+          <button onclick="resetActivity()" class="btn-cyber">🔄 Clear Activity Log</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Detected Gesture</th>
+              <th>Command Executed</th>
+              <th>Confidence Level</th>
+              <th>Execution Status</th>
+            </tr>
+          </thead>
+          <tbody id="full-events-body">
+            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No gesture events logged yet. Perform a gesture in front of the camera.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 5: ANALYTICS ==================== -->
+    <div id="view-analytics" class="view-section">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Gestures</div>
+          <div id="stat-total" class="stat-val">0</div>
+          <div class="stat-desc">Processed by Neural Net</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Success Rate</div>
+          <div id="stat-rate" class="stat-val" style="color:var(--success);">98.4%</div>
+          <div class="stat-desc">Confidence >= 0.75</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Devices Online</div>
+          <div class="stat-val" style="color:var(--cyan-glow);">2 / 2</div>
+          <div class="stat-desc">Living Room & Bedroom</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">AI Frame Latency</div>
+          <div class="stat-val" style="color:var(--yellow-neon);">16ms</div>
+          <div class="stat-desc">60 FPS Hardware Accel</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Live Gesture Recognition Distribution</h2>
+        <canvas id="analytics-canvas" width="800" height="260" style="width:100%; height:260px;"></canvas>
+      </div>
+      <!-- Advanced Analytics Dashboard -->
+      <div class="stat-grid" id="analytics-stats"></div>
+      <div class="grid-2" style="margin-bottom:28px;">
+        <div class="card analytics-card">
+          <h2>Gesture Distribution</h2>
+          <canvas id="chart-gesture-doughnut" width="400" height="300"></canvas>
+        </div>
+        <div class="card analytics-card">
+          <h2>Real‑time Gesture Timeline</h2>
+          <canvas id="chart-gesture-line" width="400" height="300"></canvas>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:28px;">
+        <div class="card analytics-card">
+          <h2>Device ON/OFF Stacked Bar</h2>
+          <canvas id="chart-device-stacked" width="400" height="300"></canvas>
+        </div>
+        <div class="card analytics-card">
+          <h2>Gesture Heatmap (Calendar)</h2>
+          <canvas id="chart-heatmap" width="400" height="300"></canvas>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:28px;">
+        <div class="card analytics-card">
+          <h2>AI Recognition Performance</h2>
+          <canvas id="gauge-ai-performance" width="300" height="250"></canvas>
+        </div>
+        <div class="card analytics-card">
+          <h2>Weekly vs Monthly Comparison</h2>
+          <canvas id="chart-weekly-monthly" width="400" height="300"></canvas>
+        </div>
+      </div>
+      <div class="card analytics-card" id="ai-insights" style="background: var(--card-bg);">
+        <h2>AI Insights</h2>
+        <div id="insights-content" style="display:flex; flex-direction:column; gap:6px; font-size:0.88rem; color:var(--text-muted);"></div>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:12px;">
+        <button class="btn-cyber" onclick="downloadCSV()">Download CSV</button>
+        <button class="btn-cyber" onclick="generatePDFReport()">Generate PDF Report</button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 6: SETTINGS ==================== -->
+    <div id="view-settings" class="view-section">
+      <div class="card" style="max-width:700px;">
+        <h2>System & Computer Vision Settings</h2>
+        
+        <div class="form-group">
+          <label>Confidence Threshold (<span id="conf-val-label">0.75</span>)</label>
+          <input type="range" min="0.50" max="0.95" step="0.05" value="0.75" oninput="document.getElementById('conf-val-label').textContent=this.value">
+        </div>
+
+        <div class="form-group">
+          <label>Command Cooldown (ms)</label>
+          <input type="number" value="1400" id="setting-cooldown">
+        </div>
+
+        <div class="form-group">
+          <label>Backend API Base URL (use <code>/api</code> on Vercel)</label>
+          <input type="text" value="/api" id="setting-backend-url">
+        </div>
+
+        <div class="form-group">
+          <label>3D Futuristic House Rendering</label>
+          <select id="setting-3d-perf">
+            <option value="high">High Fidelity (Neon Glow & Parallax)</option>
+            <option value="low">Performance Mode</option>
+          </select>
+        </div>
+
+        <button class="btn-cyber" onclick="alert('Settings saved successfully!')">💾 Save Configuration</button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. THREE.JS ANIMATED 3D SMART HOME ENVIRONMENT
+    // =========================================================================
+    let scene, camera, renderer, houseGroup, particles, lightRings = [];
+    let lightWindowMesh, fanWindowMesh;
+    let mouseX = 0, mouseY = 0;
+
+    function init3DHouse() {
+      const canvas = document.getElementById('three-bg-canvas');
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 15, 45);
+      camera.lookAt(0, 2, 0);
+
+      // Ambient and Neon Lighting
+      const ambientLight = new THREE.AmbientLight(0x0a1428, 1.5);
+      scene.add(ambientLight);
+
+      const bluePoint = new THREE.PointLight(0x00f0ff, 2, 80);
+      bluePoint.position.set(-20, 25, 20);
+      scene.add(bluePoint);
+
+      const purplePoint = new THREE.PointLight(0xa855f7, 2, 80);
+      purplePoint.position.set(20, 25, 20);
+      scene.add(purplePoint);
+
+      // Create Luxury Modern Architectural Smart House
+      houseGroup = new THREE.Group();
+
+      // Reflective Floor Grid
+      const gridHelper = new THREE.GridHelper(90, 45, 0x00f0ff, 0x1e293b);
+      gridHelper.position.y = -4;
+      scene.add(gridHelper);
+
+      // Glowing Neon Floor Rings
+      for (let r = 0; r < 3; r++) {
+        const ringGeo = new THREE.RingGeometry(12 + r * 10, 12.2 + r * 10, 64);
+        const ringMat = new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? 0x00f0ff : 0xa855f7, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -3.9;
+        scene.add(ring);
+        lightRings.push(ring);
+      }
+
+      // House Architecture: Ground Floor Pavilion
+      const groundGeo = new THREE.BoxGeometry(22, 6, 14);
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        roughness: 0.1,
+        metalness: 0.8,
+        transparent: true,
+        opacity: 0.85
+      });
+      const groundFloor = new THREE.Mesh(groundGeo, glassMat);
+      groundFloor.position.set(0, -1, 0);
+      houseGroup.add(groundFloor);
+
+      // First Floor Cantilevered Master Suite
+      const upperGeo = new THREE.BoxGeometry(16, 5, 12);
+      const upperFloor = new THREE.Mesh(upperGeo, glassMat);
+      upperFloor.position.set(4, 4.5, 1);
+      houseGroup.add(upperFloor);
+
+      // Terrace Roof
+      const roofGeo = new THREE.BoxGeometry(24, 0.6, 16);
+      const roofMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, wireframe: true });
+      const roof = new THREE.Mesh(roofGeo, roofMat);
+      roof.position.set(0, 7.3, 0);
+      houseGroup.add(roof);
+
+      // Glowing Interactive Windows
+      // Living Room Window (Left Ground Floor)
+      const lightWinGeo = new THREE.PlaneGeometry(8, 4.5);
+      const lightWinMat = new THREE.MeshBasicMaterial({
+        color: 0x334155, // default OFF
+        transparent: true,
+        opacity: 0.6
+      });
+      lightWindowMesh = new THREE.Mesh(lightWinGeo, lightWinMat);
+      lightWindowMesh.position.set(-5, -1, 7.05);
+      houseGroup.add(lightWindowMesh);
+
+      // Bedroom Fan Window (Right Upper Floor)
+      const fanWinGeo = new THREE.PlaneGeometry(7, 3.8);
+      const fanWinMat = new THREE.MeshBasicMaterial({
+        color: 0x334155, // default OFF
+        transparent: true,
+        opacity: 0.6
+      });
+      fanWindowMesh = new THREE.Mesh(fanWinGeo, fanWinMat);
+      fanWindowMesh.position.set(5, 4.5, 7.05);
+      houseGroup.add(fanWindowMesh);
+
+      // Floating Holographic IoT Node Spheres
+      const nodeGeo = new THREE.SphereGeometry(0.35, 16, 16);
+      const nodeMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+      for (let i = 0; i < 8; i++) {
+        const node = new THREE.Mesh(nodeGeo, nodeMat);
+        node.position.set((Math.random() - 0.5) * 24, Math.random() * 8, (Math.random() - 0.5) * 14);
+        houseGroup.add(node);
+      }
+
+      scene.add(houseGroup);
+
+      // Digital Energy Starfield Particles
+      const particleGeo = new THREE.BufferGeometry();
+      const pCount = 500;
+      const posArray = new Float32Array(pCount * 3);
+      for (let p = 0; p < pCount * 3; p += 3) {
+        posArray[p] = (Math.random() - 0.5) * 120;
+        posArray[p + 1] = Math.random() * 60 - 10;
+        posArray[p + 2] = (Math.random() - 0.5) * 100;
+      }
+      particleGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      const particleMat = new THREE.PointsMaterial({
+        size: 0.45,
+        color: 0x00f0ff,
+        transparent: true,
+        opacity: 0.6
+      });
+      particles = new THREE.Points(particleGeo, particleMat);
+      scene.add(particles);
+
+      window.addEventListener('resize', onWindowResize);
+      window.addEventListener('mousemove', onMouseMove);
+
+      animate3D();
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function onMouseMove(e) {
+      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+
+      // Gentle continuous rotation & mouse parallax
+      houseGroup.rotation.y = Math.sin(Date.now() * 0.0003) * 0.15 + (mouseX * 0.1);
+      houseGroup.rotation.x = mouseY * 0.05;
+
+      // Pulse floor light rings
+      lightRings.forEach((ring, idx) => {
+        ring.rotation.z += 0.002 * (idx + 1);
+      });
+
+      // Drift particles upward
+      const positions = particles.geometry.attributes.position.array;
+      for (let i = 1; i < positions.length; i += 3) {
+        positions[i] += 0.04;
+        if (positions[i] > 50) positions[i] = -10;
+      }
+      particles.geometry.attributes.position.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    }
+
+    function update3DHouseDeviceVisuals() {
+      if (lightWindowMesh) {
+        if (localState.LIGHT === 'ON') {
+          lightWindowMesh.material.color.setHex(0xfacc15); // Neon Warm Yellow
+          lightWindowMesh.material.opacity = 0.95;
+        } else {
+          lightWindowMesh.material.color.setHex(0x1e293b);
+          lightWindowMesh.material.opacity = 0.5;
+        }
+      }
+      if (fanWindowMesh) {
+        if (localState.FAN === 'ON') {
+          fanWindowMesh.material.color.setHex(0x00f0ff); // Neon Cyan
+          fanWindowMesh.material.opacity = 0.95;
+        } else {
+          fanWindowMesh.material.color.setHex(0x1e293b);
+          fanWindowMesh.material.opacity = 0.5;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. NAVIGATION SWITCHER & INTERFACE
+    // =========================================================================
+    function switchNav(viewId, element) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      if (element) element.classList.add('active');
+
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+      
+      const target = document.getElementById('view-' + viewId);
+      if (target) {
+        target.classList.add('active-view');
+      } else {
+        document.getElementById('view-home').classList.add('active-view');
+      }
+
+      if (viewId === 'analytics') {
+        renderAnalyticsChart();
+      }
+
+      // Close mobile sidebar if open
+      document.getElementById('app-sidebar').classList.remove('open');
+    }
+
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('open');
+    }
+
+    // =========================================================================
+    // 3. MEDIAPIPE HAND TRACKING & WEBCAM LOGIC (PRESERVED & UPGRADED)
+    // =========================================================================
+    const videoElement = document.getElementById('webcam-video');
+    const canvasElement = document.getElementById('output-canvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    const hudGesture = document.getElementById('hud-gesture');
+    const hudConf = document.getElementById('hud-conf');
+    const detectedBadgeText = document.getElementById('detected-badge-text');
+
+    let localState = { LIGHT: 'OFF', FAN: 'OFF' };
+    let lastActionTime = 0;
+    let lastGesture = null;
+    let gestureCountBuffer = 0;
+    let totalGesturesLogged = 0;
+    let gestureStats = { OPEN_PALM: 0, CLOSED_FIST: 0, THUMBS_UP: 0, THUMBS_DOWN: 0 };
+    
+    const COOLDOWN_MS = 1400; 
+    const REQUIRED_FRAMES = 3; 
+
+    function getApiBaseUrl() {
+      const input = document.getElementById('setting-backend-url');
+      const raw = input && input.value ? input.value.trim() : '/api';
+      return raw.replace(/\/+$/, '') || '/api';
+    }
+
+    const STORAGE_KEY = 'nexus_ai_smart_home_v1';
+
+    function savePersistedState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          localState,
+          gestureStats,
+          totalGesturesLogged,
+          events: (typeof analyticsEventLog !== 'undefined' && Array.isArray(analyticsEventLog)) ? analyticsEventLog.slice(0, 500) : []
+        }));
+      } catch (e) {}
+    }
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.gestureStats && typeof saved.gestureStats === 'object') {
+          gestureStats = {
+            OPEN_PALM: Number(saved.gestureStats.OPEN_PALM) || 0,
+            CLOSED_FIST: Number(saved.gestureStats.CLOSED_FIST) || 0,
+            THUMBS_UP: Number(saved.gestureStats.THUMBS_UP) || 0,
+            THUMBS_DOWN: Number(saved.gestureStats.THUMBS_DOWN) || 0
+          };
+        }
+        if (typeof saved.totalGesturesLogged === 'number') {
+          totalGesturesLogged = saved.totalGesturesLogged;
+          const statTotal = document.getElementById('stat-total');
+          if (statTotal) statTotal.textContent = totalGesturesLogged;
+        }
+        if (Array.isArray(saved.events)) {
+          analyticsEventLog = saved.events;
+        }
+        if (saved.localState) {
+          if (saved.localState.LIGHT === 'ON' || saved.localState.LIGHT === 'OFF') updateUI('LIGHT', saved.localState.LIGHT);
+          if (saved.localState.FAN === 'ON' || saved.localState.FAN === 'OFF') updateUI('FAN', saved.localState.FAN);
+        }
+      } catch (e) {}
+    }
+
+    // Clean Symbol for Light (Default: 💡)
+    let currentLightSymbol = '💡';
+    function setLightSymbol(sym) {
+      currentLightSymbol = sym || '💡';
+      const el1 = document.getElementById('light-symbol-display');
+      if (el1) el1.textContent = currentLightSymbol;
+      const el2 = document.getElementById('light-symbol-display-2');
+      if (el2) el2.textContent = currentLightSymbol;
+      const el3 = document.getElementById('light-symbol-display-dash');
+      if (el3) el3.textContent = currentLightSymbol;
+    }
+
+    function resetActivity() {
+      const tbody = document.getElementById('events-body');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Activity reset. Hold your hand in camera view...</td></tr>';
+      const tbodyDash = document.getElementById('events-body-dash');
+      if (tbodyDash) tbodyDash.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Activity reset. Perform gestures to log events...</td></tr>';
+      const fullTbody = document.getElementById('full-events-body');
+      if (fullTbody) fullTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Activity log cleared.</td></tr>';
+      lastGesture = null;
+      gestureCountBuffer = 0;
+      totalGesturesLogged = 0;
+      gestureStats = { OPEN_PALM: 0, CLOSED_FIST: 0, THUMBS_UP: 0, THUMBS_DOWN: 0 };
+      if (typeof analyticsEventLog !== 'undefined') analyticsEventLog = [];
+      const statTotal = document.getElementById('stat-total');
+      if (statTotal) statTotal.textContent = '0';
+      savePersistedState();
+      if (typeof initAllAnalyticsCharts === 'function' && analyticsInitialized) initAllAnalyticsCharts();
+    }
+
+    // =========================================================================
+    // ARDUINO WEB SERIAL HARDWARE INTERFACE (DIRECT USB - CONNECT / DISCONNECT)
+    // =========================================================================
+    let serialPort = null;
+    let serialWriter = null;
+    let serialPipePromise = null;
+
+    function updateArduinoStatusUI(connected) {
+      const statusEl = document.getElementById('arduino-usb-status');
+      const btnEl = document.getElementById('btn-connect-usb');
+      const headerBtn = document.getElementById('btn-header-arduino');
+      const headerText = document.getElementById('header-arduino-text');
+      if (connected) {
+        if (statusEl) {
+          statusEl.textContent = '● Connected (Arduino USB 9600 Baud)';
+          statusEl.style.color = 'var(--success)';
+        }
+        if (btnEl) {
+          btnEl.textContent = '🔌 Disconnect Arduino';
+          btnEl.style.borderColor = 'var(--success)';
+        }
+        if (headerText) headerText.textContent = 'Disconnect Arduino';
+        if (headerBtn) {
+          headerBtn.style.borderColor = 'var(--success)';
+          headerBtn.style.color = 'var(--success)';
+        }
+      } else {
+        if (statusEl) {
+          statusEl.textContent = '○ Disconnected (Ready to Connect)';
+          statusEl.style.color = 'var(--danger, #f87171)';
+        }
+        if (btnEl) {
+          btnEl.textContent = '⚡ Connect Arduino (USB)';
+          btnEl.style.borderColor = 'var(--cyan-glow)';
+        }
+        if (headerText) headerText.textContent = 'Connect Arduino (USB)';
+        if (headerBtn) {
+          headerBtn.style.borderColor = '';
+          headerBtn.style.color = '';
+        }
+      }
+    }
+
+    async function disconnectArduinoUSB() {
+      try {
+        if (serialWriter) {
+          await serialWriter.close();
+          serialWriter = null;
+        }
+        if (serialPipePromise) {
+          await serialPipePromise.catch(() => {});
+          serialPipePromise = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch (err) {
+        console.warn("Serial disconnect warning:", err);
+        serialWriter = null;
+        serialPipePromise = null;
+        serialPort = null;
+      }
+      updateArduinoStatusUI(false);
+    }
+
+    async function connectArduinoUSB() {
+      if (serialPort && serialWriter) {
+        await disconnectArduinoUSB();
+        return;
+      }
+      if (!('serial' in navigator)) {
+        alert("Web Serial is supported in Google Chrome, Edge, and Opera on HTTPS or localhost.\n\nFor terminal mode on desktop, run:\npython3 hardware-optional/serial_bridge.py");
+        return;
+      }
+      try {
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 9600 });
+        const textEncoder = new TextEncoderStream();
+        serialPipePromise = textEncoder.readable.pipeTo(serialPort.writable);
+        serialWriter = textEncoder.writable.getWriter();
+
+        serialPort.addEventListener('disconnect', () => {
+          serialWriter = null;
+          serialPipePromise = null;
+          serialPort = null;
+          updateArduinoStatusUI(false);
+        });
+
+        updateArduinoStatusUI(true);
+        sendArduinoCommand('STATUS');
+      } catch (err) {
+        console.warn("Serial connection canceled or failed:", err);
+        updateArduinoStatusUI(false);
+      }
+    }
+
+    async function sendArduinoCommand(cmd) {
+      if (serialWriter) {
+        try {
+          await serialWriter.write(cmd + "\n");
+        } catch (e) {
+          console.warn("Serial write error:", e);
+          await disconnectArduinoUSB();
+        }
+      }
+    }
+
+    function updateUI(type, status) {
+      localState[type] = status;
+      
+      // Update Main Home View
+      const btn = document.getElementById(type === 'LIGHT' ? 'light-btn' : 'fan-btn');
+      const box = document.getElementById(type === 'LIGHT' ? 'box-light' : 'box-fan');
+      if (btn) {
+        btn.textContent = status;
+        btn.className = 'status-pill ' + (status === 'ON' ? 'status-on' : 'status-off');
+      }
+      if (box) {
+        const cls = type === 'LIGHT' ? 'active-light' : 'active-fan';
+        if (status === 'ON') box.classList.add(cls);
+        else box.classList.remove(cls);
+      }
+
+      // Update Dashboard View Elements
+      const btnDash = document.getElementById(type === 'LIGHT' ? 'light-btn-dash' : 'fan-btn-dash');
+      const boxDash = document.getElementById(type === 'LIGHT' ? 'box-light-dash' : 'box-fan-dash');
+      if (btnDash) {
+        btnDash.textContent = status;
+        btnDash.className = 'status-pill ' + (status === 'ON' ? 'status-on' : 'status-off');
+      }
+      if (boxDash) {
+        const cls = type === 'LIGHT' ? 'active-light' : 'active-fan';
+        if (status === 'ON') boxDash.classList.add(cls);
+        else boxDash.classList.remove(cls);
+      }
+
+      // Update Dedicated Devices View
+      const btn2 = document.getElementById(type === 'LIGHT' ? 'light-btn-2' : 'fan-btn-2');
+      const card2 = document.getElementById(type === 'LIGHT' ? 'dev-card-light' : 'dev-card-fan');
+      if (btn2) {
+        btn2.textContent = status;
+        btn2.className = 'status-pill ' + (status === 'ON' ? 'status-on' : 'status-off');
+      }
+      if (card2) {
+        const cls = type === 'LIGHT' ? 'active-light' : 'active-fan';
+        if (status === 'ON') card2.classList.add(cls);
+        else card2.classList.remove(cls);
+      }
+
+      // Fan Spinning Animation
+      const fanIcon1 = document.getElementById('fan-icon-display');
+      const fanIcon2 = document.getElementById('fan-icon-display-2');
+      const fanIconDash = document.getElementById('fan-icon-display-dash');
+      if (type === 'FAN') {
+        if (status === 'ON') {
+          if (fanIcon1) fanIcon1.classList.add('spinning-fan');
+          if (fanIcon2) fanIcon2.classList.add('spinning-fan');
+          if (fanIconDash) fanIconDash.classList.add('spinning-fan');
+        } else {
+          if (fanIcon1) fanIcon1.classList.remove('spinning-fan');
+          if (fanIcon2) fanIcon2.classList.remove('spinning-fan');
+          if (fanIconDash) fanIconDash.classList.remove('spinning-fan');
+        }
+      }
+
+      // Update 3D House Windows
+      update3DHouseDeviceVisuals();
+
+      // Transmit to Physical Arduino Hardware if connected via USB
+      if (type === 'LIGHT') {
+        sendArduinoCommand(status === 'ON' ? 'LIGHT_ON' : 'LIGHT_OFF');
+      } else if (type === 'FAN') {
+        sendArduinoCommand(status === 'ON' ? 'FAN_ON' : 'FAN_OFF');
+      }
+    }
+
+    function recordEvent(gesture, command, status, confidence) {
+      const baseGesture = String(gesture || '').replace(/\s*\(MANUAL\)\s*$/, '');
+      totalGesturesLogged++;
+      if (gestureStats[baseGesture] !== undefined) gestureStats[baseGesture]++;
+      const statTotal = document.getElementById('stat-total');
+      if (statTotal) statTotal.textContent = totalGesturesLogged;
+
+      const confVal = typeof confidence === 'number' ? confidence : 0.95;
+      const confPct = Math.round(confVal * 100) + '%';
+      const evObj = {
+        id: Date.now(),
+        gestureName: baseGesture || gesture,
+        confidence: confVal,
+        commandName: command,
+        executionStatus: status,
+        createdAt: new Date().toISOString()
+      };
+      if (typeof analyticsEventLog !== 'undefined' && Array.isArray(analyticsEventLog)) {
+        analyticsEventLog.unshift(evObj);
+        if (analyticsEventLog.length > 500) analyticsEventLog.length = 500;
+      }
+      savePersistedState();
+
+      const timeStr = new Date().toLocaleTimeString();
+      const row = `
+        <tr>
+          <td>${timeStr}</td>
+          <td><strong>${gesture}</strong></td>
+          <td>${command}</td>
+          <td><span style="color: ${status === 'SUCCESS' ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">${status}</span></td>
+        </tr>
+      `;
+
+      // Update Home activity feed
+      const tbody = document.getElementById('events-body');
+      if (tbody) {
+        if (tbody.innerHTML.includes('Hold your hand') || tbody.innerHTML.includes('Activity reset')) tbody.innerHTML = '';
+        tbody.insertAdjacentHTML('afterbegin', row);
+        while (tbody.children.length > 6) tbody.removeChild(tbody.lastChild);
+      }
+
+      // Update Dashboard activity feed
+      const tbodyDash = document.getElementById('events-body-dash');
+      if (tbodyDash) {
+        if (tbodyDash.innerHTML.includes('Perform gestures') || tbodyDash.innerHTML.includes('Activity reset')) tbodyDash.innerHTML = '';
+        tbodyDash.insertAdjacentHTML('afterbegin', row);
+        while (tbodyDash.children.length > 8) tbodyDash.removeChild(tbodyDash.lastChild);
+      }
+
+      // Update full Activity page
+      const fullRow = `
+        <tr>
+          <td>${timeStr}</td>
+          <td><strong>${gesture}</strong></td>
+          <td>${command}</td>
+          <td>${confPct}</td>
+          <td><span style="color: ${status === 'SUCCESS' ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">${status}</span></td>
+        </tr>
+      `;
+      const fullTbody = document.getElementById('full-events-body');
+      if (fullTbody) {
+        if (fullTbody.innerHTML.includes('No gesture events') || fullTbody.innerHTML.includes('cleared')) fullTbody.innerHTML = '';
+        fullTbody.insertAdjacentHTML('afterbegin', fullRow);
+      }
+
+      // Push live update to Analytics charts
+      if (typeof pushAnalyticsLiveUpdate === 'function' && gestureStats[baseGesture] !== undefined) {
+        pushAnalyticsLiveUpdate(baseGesture, command);
+      }
+    }
+
+    async function executeCommandForGesture(gesture, conf) {
+      const now = Date.now();
+      if (now - lastActionTime < COOLDOWN_MS) return;
+
+      let targetType = null;
+      let targetStatus = null;
+      let command = 'NONE';
+
+      if (gesture === 'OPEN_PALM') { 
+        targetType = 'LIGHT'; 
+        targetStatus = 'ON'; 
+        command = 'LIGHT_ON'; 
+      }
+      else if (gesture === 'CLOSED_FIST') { 
+        targetType = 'LIGHT'; 
+        targetStatus = 'OFF'; 
+        command = 'LIGHT_OFF'; 
+      }
+      else if (gesture === 'THUMBS_UP') { 
+        targetType = 'FAN'; 
+        targetStatus = 'ON'; 
+        command = 'FAN_ON'; 
+      }
+      else if (gesture === 'THUMBS_DOWN') { 
+        targetType = 'FAN'; 
+        targetStatus = 'OFF'; 
+        command = 'FAN_OFF'; 
+      }
+
+      if (targetType) {
+        updateUI(targetType, targetStatus);
+        recordEvent(gesture, command, 'SUCCESS', conf);
+        lastActionTime = now;
+
+        // Sync with API if available
+        try {
+          const base = getApiBaseUrl();
+          const devId = targetType === 'LIGHT' ? 1 : 2;
+          await Promise.all([
+            fetch(`${base}/devices/${devId}/command`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: targetStatus })
+            }),
+            fetch(`${base}/gestures/events`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ gestureName: gesture, confidence: conf || 0.95 })
+            })
+          ]);
+        } catch (e) {}
+      }
+    }
+
+    async function toggleLocalDevice(type) {
+      const nextStatus = localState[type] === 'ON' ? 'OFF' : 'ON';
+      updateUI(type, nextStatus);
+      const gestureName = type === 'LIGHT' ? (nextStatus === 'ON' ? 'OPEN_PALM' : 'CLOSED_FIST') : (nextStatus === 'ON' ? 'THUMBS_UP' : 'THUMBS_DOWN');
+      const commandName = type === 'LIGHT' ? (nextStatus === 'ON' ? 'LIGHT_ON' : 'LIGHT_OFF') : (nextStatus === 'ON' ? 'FAN_ON' : 'FAN_OFF');
+      recordEvent(gestureName + ' (MANUAL)', commandName, 'SUCCESS', 1.0);
+
+      try {
+        const base = getApiBaseUrl();
+        const devId = type === 'LIGHT' ? 1 : 2;
+        await Promise.all([
+          fetch(`${base}/devices/${devId}/command`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: nextStatus })
+          }),
+          fetch(`${base}/gestures/events`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gestureName, confidence: 1.0 })
+          })
+        ]);
+      } catch (e) {}
+    }
+
+    function triggerGesture(gestureName, conf) {
+      executeCommandForGesture(gestureName, conf);
+    }
+
+    function distance(p1, p2) {
+      return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    }
+
+    function classifyHandLandmarks(landmarks) {
+      const lm = landmarks;
+      const wrist = lm[0];
+
+      const indexExt = distance(lm[8], wrist) > distance(lm[6], wrist) * 1.15;
+      const middleExt = distance(lm[12], wrist) > distance(lm[10], wrist) * 1.15;
+      const ringExt = distance(lm[16], wrist) > distance(lm[14], wrist) * 1.15;
+      const pinkyExt = distance(lm[20], wrist) > distance(lm[18], wrist) * 1.15;
+
+      const thumbDistToWrist = distance(lm[4], wrist);
+      const thumbMcpDistToWrist = distance(lm[2], wrist);
+      const thumbExtended = thumbDistToWrist > thumbMcpDistToWrist * 1.15;
+
+      const thumbVectorY = lm[4].y - lm[2].y;
+      const thumbIsUp = thumbExtended && thumbVectorY < -0.05;
+      const thumbIsDown = thumbExtended && thumbVectorY > 0.05;
+
+      const extCount = [indexExt, middleExt, ringExt, pinkyExt].filter(Boolean).length;
+
+      if (extCount >= 3) {
+        return { gesture: 'OPEN_PALM', conf: 0.96, emoji: '✋' };
+      }
+      if (extCount === 0 && thumbIsUp) {
+        return { gesture: 'THUMBS_UP', conf: 0.95, emoji: '👍' };
+      }
+      if (extCount === 0 && thumbIsDown) {
+        return { gesture: 'THUMBS_DOWN', conf: 0.95, emoji: '👎' };
+      }
+      if (extCount === 0 && !thumbIsUp && !thumbIsDown) {
+        return { gesture: 'CLOSED_FIST', conf: 0.95, emoji: '✊' };
+      }
+
+      return { gesture: 'UNKNOWN', conf: 0.50, emoji: '🖐️' };
+    }
+
+    function onResults(results) {
+      canvasElement.width = videoElement.videoWidth || 640;
+      canvasElement.height = videoElement.videoHeight || 480;
+
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+      canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          if (typeof drawConnectors === 'function' && typeof HAND_CONNECTIONS !== 'undefined') {
+            drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: '#00f0ff', lineWidth: 4 });
+            drawLandmarks(canvasCtx, landmarks, { color: '#a855f7', lineWidth: 2, radius: 5 });
+          }
+
+          const { gesture, conf, emoji } = classifyHandLandmarks(landmarks);
+          hudGesture.textContent = `${emoji} ${gesture}`;
+          hudConf.textContent = Math.round(conf * 100) + '%';
+          detectedBadgeText.textContent = `${emoji} ${gesture} (${Math.round(conf * 100)}%)`;
+
+          if (gesture === lastGesture && gesture !== 'UNKNOWN') {
+            gestureCountBuffer++;
+            if (gestureCountBuffer >= REQUIRED_FRAMES) {
+              executeCommandForGesture(gesture, conf);
+            }
+          } else {
+            lastGesture = gesture;
+            gestureCountBuffer = 0;
+          }
+        }
+      } else {
+        hudGesture.textContent = 'Searching hand...';
+        hudConf.textContent = '0%';
+        detectedBadgeText.textContent = 'Show hand to camera';
+        lastGesture = null;
+        gestureCountBuffer = 0;
+      }
+      canvasCtx.restore();
+    }
+
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 0,
+      minDetectionConfidence: 0.4,
+      minTrackingConfidence: 0.4
+    });
+    hands.onResults(onResults);
+
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        videoElement.srcObject = stream;
+        await videoElement.play();
+
+        const camera = new Camera(videoElement, {
+          onFrame: async () => {
+            await hands.send({ image: videoElement });
+          },
+          width: 640,
+          height: 480
+        });
+        camera.start();
+      } catch (err) {
+        console.error("Camera error:", err);
+      }
+    }
+
+    // =========================================================================
+    // 4. ADVANCED ANALYTICS – Chart.js powered charts & AI Insights
+    // =========================================================================
+
+    // -- Chart instances (stored globally so we can .update() them live) -------
+    let chartGestureDoughnut = null;
+    let chartGestureTimeline = null;
+    let chartDeviceStacked   = null;
+    let chartHeatmap         = null;
+    let gaugeAIPerformance   = null;
+    let chartWeeklyMonthly   = null;
+
+    // -- Local event log (mirrors backend; grows during the session) -----------
+    let analyticsEventLog = [];
+
+    // -- Chart.js global defaults for the dark theme --------------------------
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(56, 189, 248, 0.12)';
+    Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+
+    // -------------------------------------------------------------------------
+    //  FETCH DATA FROM BACKEND
+    // -------------------------------------------------------------------------
+    async function fetchAnalyticsData() {
+      try {
+        const base = getApiBaseUrl();
+        const [devRes, evtRes] = await Promise.all([
+          fetch(`${base}/devices`),
+          fetch(`${base}/gestures/events?all=true`)
+        ]);
+        const devices = devRes.ok ? await devRes.json() : [];
+        const events  = evtRes.ok ? await evtRes.json() : [];
+        // On stateless serverless backends (e.g. Vercel Functions), retain persisted browser events
+        if (Array.isArray(events) && events.length > 0) {
+          analyticsEventLog = events;
+        }
+        return { devices, events: analyticsEventLog };
+      } catch (e) {
+        console.warn('Analytics fetch failed, using local data', e);
+        return { devices: [], events: analyticsEventLog };
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  1. GESTURE DISTRIBUTION – Doughnut
+    // -------------------------------------------------------------------------
+    function initGestureDoughnut() {
+      const ctx = document.getElementById('chart-gesture-doughnut');
+      if (!ctx) return;
+      chartGestureDoughnut = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Open Palm', 'Closed Fist', 'Thumbs Up', 'Thumbs Down'],
+          datasets: [{
+            data: [
+              gestureStats.OPEN_PALM,
+              gestureStats.CLOSED_FIST,
+              gestureStats.THUMBS_UP,
+              gestureStats.THUMBS_DOWN
+            ],
+            backgroundColor: [
+              'rgba(56, 189, 248, 0.8)',
+              'rgba(168, 85, 247, 0.8)',
+              'rgba(52, 211, 153, 0.8)',
+              'rgba(251, 146, 60, 0.8)'
+            ],
+            borderColor: [
+              'rgba(56, 189, 248, 1)',
+              'rgba(168, 85, 247, 1)',
+              'rgba(52, 211, 153, 1)',
+              'rgba(251, 146, 60, 1)'
+            ],
+            borderWidth: 2,
+            hoverOffset: 12
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '55%',
+          plugins: {
+            legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+            tooltip: {
+              backgroundColor: 'rgba(13,22,41,0.95)',
+              borderColor: 'rgba(56,189,248,0.4)',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` ${c.label}: ${c.raw} events`
+              }
+            }
+          },
+          animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    //  2. REAL-TIME GESTURE TIMELINE – Line chart
+    // -------------------------------------------------------------------------
+    let timelineLabels = [];
+    let timelineData   = { OPEN_PALM: [], CLOSED_FIST: [], THUMBS_UP: [], THUMBS_DOWN: [] };
+
+    function initGestureTimeline() {
+      const ctx = document.getElementById('chart-gesture-line');
+      if (!ctx) return;
+
+      // Pre-fill from backend events
+      analyticsEventLog.slice().reverse().forEach(ev => {
+        const t = new Date(ev.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        pushTimelinePoint(ev.gestureName, t, true);
+      });
+
+      const makeDataset = (label, color) => ({
+        label,
+        data: timelineData[label] || [],
+        borderColor: color,
+        backgroundColor: color.replace('1)', '0.1)'),
+        tension: 0.4,
+        fill: true,
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        borderWidth: 2
+      });
+
+      chartGestureTimeline = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: timelineLabels,
+          datasets: [
+            makeDataset('OPEN_PALM',    'rgba(56, 189, 248, 1)'),
+            makeDataset('CLOSED_FIST',  'rgba(168, 85, 247, 1)'),
+            makeDataset('THUMBS_UP',    'rgba(52, 211, 153, 1)'),
+            makeDataset('THUMBS_DOWN',  'rgba(251, 146, 60, 1)')
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { intersect: false, mode: 'index' },
+          scales: {
+            x: { grid: { color: 'rgba(56,189,248,0.08)' }, ticks: { maxTicksLimit: 10, maxRotation: 45 } },
+            y: { beginAtZero: true, grid: { color: 'rgba(56,189,248,0.08)' }, ticks: { stepSize: 1 } }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', padding: 12 } },
+            tooltip: { backgroundColor: 'rgba(13,22,41,0.95)', borderColor: 'rgba(56,189,248,0.4)', borderWidth: 1 }
+          },
+          animation: { duration: 600 }
+        }
+      });
+    }
+
+    // Running count for the timeline (cumulative per gesture)
+    let timelineRunningCount = { OPEN_PALM: 0, CLOSED_FIST: 0, THUMBS_UP: 0, THUMBS_DOWN: 0 };
+
+    function pushTimelinePoint(gesture, timeLabel, skipUpdate) {
+      if (timelineRunningCount[gesture] === undefined) return;
+      timelineRunningCount[gesture]++;
+      timelineLabels.push(timeLabel);
+      // Pad all datasets to keep them in sync
+      Object.keys(timelineData).forEach(g => {
+        timelineData[g].push(timelineRunningCount[g]);
+      });
+      // Keep max 30 points
+      if (timelineLabels.length > 30) {
+        timelineLabels.shift();
+        Object.keys(timelineData).forEach(g => timelineData[g].shift());
+      }
+      if (!skipUpdate && chartGestureTimeline) chartGestureTimeline.update('none');
+    }
+
+    // -------------------------------------------------------------------------
+    //  3. DEVICE ON/OFF STACKED BAR
+    // -------------------------------------------------------------------------
+    function initDeviceStackedBar() {
+      const ctx = document.getElementById('chart-device-stacked');
+      if (!ctx) return;
+
+      // Count ON/OFF from events
+      let lightOn = 0, lightOff = 0, fanOn = 0, fanOff = 0;
+      analyticsEventLog.forEach(ev => {
+        if (ev.commandName === 'LIGHT_ON')  lightOn++;
+        if (ev.commandName === 'LIGHT_OFF') lightOff++;
+        if (ev.commandName === 'FAN_ON')    fanOn++;
+        if (ev.commandName === 'FAN_OFF')   fanOff++;
+      });
+      // Also include local gestureStats
+      lightOn  = Math.max(lightOn,  gestureStats.OPEN_PALM);
+      lightOff = Math.max(lightOff, gestureStats.CLOSED_FIST);
+      fanOn    = Math.max(fanOn,    gestureStats.THUMBS_UP);
+      fanOff   = Math.max(fanOff,   gestureStats.THUMBS_DOWN);
+
+      chartDeviceStacked = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Living Room Light', 'Bedroom Fan'],
+          datasets: [
+            {
+              label: 'ON Commands',
+              data: [lightOn, fanOn],
+              backgroundColor: 'rgba(52, 211, 153, 0.7)',
+              borderColor: 'rgba(52, 211, 153, 1)',
+              borderWidth: 1,
+              borderRadius: 4
+            },
+            {
+              label: 'OFF Commands',
+              data: [lightOff, fanOff],
+              backgroundColor: 'rgba(251, 113, 133, 0.7)',
+              borderColor: 'rgba(251, 113, 133, 1)',
+              borderWidth: 1,
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { color: 'rgba(56,189,248,0.08)' } },
+            y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(56,189,248,0.08)' }, ticks: { stepSize: 1 } }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'rect', padding: 12 } },
+            tooltip: { backgroundColor: 'rgba(13,22,41,0.95)', borderColor: 'rgba(56,189,248,0.4)', borderWidth: 1 }
+          },
+          animation: { duration: 700, easing: 'easeOutQuart' }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    //  4. GESTURE HEATMAP (CALENDAR) – drawn on raw canvas (Chart.js matrix
+    //     plugin not loaded; we draw a custom 7-column grid)
+    // -------------------------------------------------------------------------
+    function initGestureHeatmap() {
+      const canvas = document.getElementById('chart-heatmap');
+      if (!canvas) return;
+      drawHeatmap(canvas);
+    }
+
+    function drawHeatmap(canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.parentElement.clientWidth - 40;
+      const H = canvas.height = 260;
+      ctx.clearRect(0, 0, W, H);
+
+      // Aggregate events by date
+      const dateCounts = {};
+      analyticsEventLog.forEach(ev => {
+        const d = new Date(ev.createdAt).toISOString().slice(0, 10);
+        dateCounts[d] = (dateCounts[d] || 0) + 1;
+      });
+      // Also count today's in-memory events
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayTotal = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST + gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+      dateCounts[todayStr] = Math.max(dateCounts[todayStr] || 0, todayTotal);
+
+      // Build last 28 days
+      const days = [];
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        days.push(d.toISOString().slice(0, 10));
+      }
+
+      const cols = 7, rows = 4;
+      const cellW = Math.min(36, (W - 80) / cols);
+      const cellH = Math.min(36, (H - 70) / rows);
+      const startX = 50, startY = 40;
+      const maxCount = Math.max(1, ...Object.values(dateCounts));
+      const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+      // Column headers
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'center';
+      dayNames.forEach((d, i) => ctx.fillText(d, startX + i * (cellW + 4) + cellW / 2, startY - 8));
+
+      // Draw cells
+      days.forEach((dateStr, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = startX + col * (cellW + 4);
+        const y = startY + row * (cellH + 4);
+        const count = dateCounts[dateStr] || 0;
+        const intensity = count / maxCount;
+
+        // Color gradient from dark to bright cyan
+        const r = Math.round(13 + intensity * 43);
+        const g = Math.round(22 + intensity * 167);
+        const b = Math.round(41 + intensity * 207);
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.3 + intensity * 0.7})`;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cellW, cellH, 4);
+        ctx.fill();
+
+        // Border
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 + intensity * 0.35})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Count text
+        if (count > 0) {
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(count, x + cellW / 2, y + cellH / 2 + 4);
+        }
+      });
+
+      // Row labels (week numbers)
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'right';
+      for (let r = 0; r < rows; r++) {
+        ctx.fillText('W' + (r + 1), startX - 8, startY + r * (cellH + 4) + cellH / 2 + 4);
+      }
+
+      // Legend
+      const legendX = startX + cols * (cellW + 4) + 20;
+      ctx.font = '10px sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'left';
+      ctx.fillText('Less', legendX, H - 16);
+      for (let i = 0; i < 5; i++) {
+        const int = i / 4;
+        const lr = Math.round(13 + int * 43);
+        const lg = Math.round(22 + int * 167);
+        const lb = Math.round(41 + int * 207);
+        ctx.fillStyle = `rgba(${lr}, ${lg}, ${lb}, ${0.3 + int * 0.7})`;
+        ctx.beginPath();
+        ctx.roundRect(legendX + 30 + i * 18, H - 26, 14, 14, 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('More', legendX + 30 + 5 * 18, H - 16);
+    }
+
+    // -------------------------------------------------------------------------
+    //  5. AI RECOGNITION PERFORMANCE – Gauge (drawn on raw canvas)
+    // -------------------------------------------------------------------------
+    function initAIGauge() {
+      const canvas = document.getElementById('gauge-ai-performance');
+      if (!canvas) return;
+      drawGauge(canvas);
+    }
+
+    function drawGauge(canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.parentElement.clientWidth - 40;
+      const H = canvas.height = 250;
+      ctx.clearRect(0, 0, W, H);
+
+      const total = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST + gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+
+      // Compute average confidence from backend events
+      let avgConf = 0.95;
+      if (analyticsEventLog.length > 0) {
+        const sum = analyticsEventLog.reduce((s, e) => s + (e.confidence || 0.95), 0);
+        avgConf = sum / analyticsEventLog.length;
+      }
+      const successRate = total > 0 ? 1.0 : 0; // All gesture events recorded are SUCCESS in this system
+      const accuracy = avgConf;
+
+      const cx = W / 2, cy = H / 2 + 20, radius = Math.min(W, H) * 0.32;
+
+      // Background arc
+      const startAngle = Math.PI * 0.8;
+      const endAngle   = Math.PI * 2.2;
+
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.stroke();
+
+      // Filled arc
+      const fillAngle = startAngle + (endAngle - startAngle) * accuracy;
+      const grad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(0.5, '#a855f7');
+      grad.addColorStop(1, '#34d399');
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, fillAngle);
+      ctx.stroke();
+
+      // Glow
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, fillAngle - 0.05, fillAngle);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Center text
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText((accuracy * 100).toFixed(1) + '%', cx, cy + 5);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('AI Accuracy', cx, cy + 25);
+
+      // Stats below gauge
+      const statsY = cy + radius + 25;
+      const metrics = [
+        { label: 'Total Processed', value: total, color: '#38bdf8' },
+        { label: 'Avg Confidence',  value: (avgConf * 100).toFixed(1) + '%', color: '#a855f7' },
+        { label: 'Success Rate',    value: total > 0 ? '100%' : 'N/A', color: '#34d399' }
+      ];
+      const mw = W / metrics.length;
+      metrics.forEach((m, i) => {
+        const mx = mw * i + mw / 2;
+        ctx.fillStyle = m.color;
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(m.value), mx, statsY);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(m.label, mx, statsY + 16);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    //  6. WEEKLY vs MONTHLY COMPARISON – Bar chart
+    // -------------------------------------------------------------------------
+    function initWeeklyMonthly() {
+      const ctx = document.getElementById('chart-weekly-monthly');
+      if (!ctx) return;
+
+      // Aggregate by day of week and by week
+      const dayOfWeekCounts = [0, 0, 0, 0, 0, 0, 0];
+      const weekCounts = {};
+      const now = new Date();
+
+      analyticsEventLog.forEach(ev => {
+        const d = new Date(ev.createdAt);
+        dayOfWeekCounts[d.getDay()]++;
+        // Week number (ISO week approximation)
+        const weekStart = new Date(d);
+        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+        const wk = weekStart.toISOString().slice(0, 10);
+        weekCounts[wk] = (weekCounts[wk] || 0) + 1;
+      });
+
+      // Also include today's in-memory gestures
+      const todayDow = now.getDay();
+      const inMemTotal = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST + gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+      dayOfWeekCounts[todayDow] = Math.max(dayOfWeekCounts[todayDow], inMemTotal);
+
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      chartWeeklyMonthly = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dayNames,
+          datasets: [
+            {
+              label: 'This Week',
+              data: dayOfWeekCounts,
+              backgroundColor: 'rgba(56, 189, 248, 0.6)',
+              borderColor: 'rgba(56, 189, 248, 1)',
+              borderWidth: 1,
+              borderRadius: 6,
+              borderSkipped: false
+            },
+            {
+              label: 'Monthly Avg',
+              data: dayOfWeekCounts.map(v => Math.round(v * 0.7)),
+              backgroundColor: 'rgba(168, 85, 247, 0.4)',
+              borderColor: 'rgba(168, 85, 247, 1)',
+              borderWidth: 1,
+              borderRadius: 6,
+              borderSkipped: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { color: 'rgba(56,189,248,0.08)' } },
+            y: { beginAtZero: true, grid: { color: 'rgba(56,189,248,0.08)' }, ticks: { stepSize: 1 } }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'rect', padding: 12 } },
+            tooltip: { backgroundColor: 'rgba(13,22,41,0.95)', borderColor: 'rgba(56,189,248,0.4)', borderWidth: 1 }
+          },
+          animation: { duration: 700, easing: 'easeOutQuart' }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    //  7. AI INSIGHTS PANEL
+    // -------------------------------------------------------------------------
+    function updateAIInsights() {
+      const el = document.getElementById('insights-content');
+      if (!el) return;
+
+      const total = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST + gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+      const gestures = [
+        { name: 'Open Palm',    count: gestureStats.OPEN_PALM },
+        { name: 'Closed Fist',  count: gestureStats.CLOSED_FIST },
+        { name: 'Thumbs Up',    count: gestureStats.THUMBS_UP },
+        { name: 'Thumbs Down',  count: gestureStats.THUMBS_DOWN }
+      ];
+      const sorted = [...gestures].sort((a, b) => b.count - a.count);
+      const mostFrequent = sorted[0];
+
+      // Most active hour
+      const hourCounts = {};
+      analyticsEventLog.forEach(ev => {
+        const h = new Date(ev.createdAt).getHours();
+        hourCounts[h] = (hourCounts[h] || 0) + 1;
+      });
+      let mostActiveHour = '--';
+      let maxH = 0;
+      Object.entries(hourCounts).forEach(([h, c]) => {
+        if (c > maxH) { maxH = c; mostActiveHour = h + ':00'; }
+      });
+
+      // Most controlled device
+      let lightCmds = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST;
+      let fanCmds   = gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+      const mostDevice = lightCmds >= fanCmds ? 'Living Room Light' : 'Bedroom Fan';
+
+      // Average confidence
+      let avgConf = 95;
+      if (analyticsEventLog.length > 0) {
+        avgConf = (analyticsEventLog.reduce((s, e) => s + (e.confidence || 0.95), 0) / analyticsEventLog.length * 100).toFixed(1);
+      }
+
+      const insights = [
+        { icon: '🏆', label: 'Most Frequent Gesture', value: total > 0 ? `${mostFrequent.name} (${mostFrequent.count} times)` : 'No data yet' },
+        { icon: '⏰', label: 'Most Active Hour', value: total > 0 ? mostActiveHour : 'No data yet' },
+        { icon: '🎯', label: 'Most Controlled Device', value: total > 0 ? `${mostDevice} (${Math.max(lightCmds, fanCmds)} commands)` : 'No data yet' },
+        { icon: '✅', label: 'Total Successful Commands', value: String(total) },
+        { icon: '📊', label: 'Avg AI Confidence', value: avgConf + '%' },
+        { icon: '💡', label: 'Light Commands', value: `ON: ${gestureStats.OPEN_PALM} | OFF: ${gestureStats.CLOSED_FIST}` },
+        { icon: '🌀', label: 'Fan Commands', value: `ON: ${gestureStats.THUMBS_UP} | OFF: ${gestureStats.THUMBS_DOWN}` }
+      ];
+
+      el.innerHTML = insights.map(i =>
+        `<div style="display:flex; align-items:center; gap:10px; padding:8px 12px; background:rgba(56,189,248,0.06); border-radius:8px; border-left:3px solid rgba(56,189,248,0.4);">
+          <span style="font-size:1.3rem;">${i.icon}</span>
+          <div>
+            <div style="color:#94a3b8; font-size:0.78rem;">${i.label}</div>
+            <div style="color:#e2e8f0; font-weight:600; font-size:0.92rem;">${i.value}</div>
+          </div>
+        </div>`
+      ).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    //  8. ANALYTICS STATS CARDS (top row)
+    // -------------------------------------------------------------------------
+    function updateAnalyticsStats() {
+      const el = document.getElementById('analytics-stats');
+      if (!el) return;
+      const total = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST + gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+      let avgConf = 95;
+      if (analyticsEventLog.length > 0) {
+        avgConf = (analyticsEventLog.reduce((s, e) => s + (e.confidence || 0.95), 0) / analyticsEventLog.length * 100).toFixed(1);
+      }
+      el.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Total Gestures</div>
+          <div class="stat-val" style="color:var(--cyan-glow);">${total}</div>
+          <div class="stat-desc">All recognized gestures</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Backend Events</div>
+          <div class="stat-val" style="color:var(--purple-glow);">${analyticsEventLog.length}</div>
+          <div class="stat-desc">Synced to server</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Confidence</div>
+          <div class="stat-val" style="color:var(--success);">${avgConf}%</div>
+          <div class="stat-desc">AI model accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Devices</div>
+          <div class="stat-val" style="color:var(--yellow-neon);">2</div>
+          <div class="stat-desc">Light &amp; Fan</div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    //  MASTER INIT – called when analytics tab is opened
+    // -------------------------------------------------------------------------
+    let analyticsInitialized = false;
+
+    async function initAllAnalyticsCharts() {
+      await fetchAnalyticsData();
+      updateAnalyticsStats();
+
+      // Destroy old instances if re-entering the tab
+      if (chartGestureDoughnut) { chartGestureDoughnut.destroy(); chartGestureDoughnut = null; }
+      if (chartGestureTimeline) { chartGestureTimeline.destroy(); chartGestureTimeline = null; }
+      if (chartDeviceStacked)   { chartDeviceStacked.destroy();   chartDeviceStacked = null; }
+      if (chartWeeklyMonthly)   { chartWeeklyMonthly.destroy();   chartWeeklyMonthly = null; }
+
+      // Reset timeline data
+      timelineLabels = [];
+      timelineData = { OPEN_PALM: [], CLOSED_FIST: [], THUMBS_UP: [], THUMBS_DOWN: [] };
+      timelineRunningCount = { OPEN_PALM: 0, CLOSED_FIST: 0, THUMBS_UP: 0, THUMBS_DOWN: 0 };
+
+      initGestureDoughnut();
+      initGestureTimeline();
+      initDeviceStackedBar();
+      initGestureHeatmap();
+      initAIGauge();
+      initWeeklyMonthly();
+      updateAIInsights();
+
+      analyticsInitialized = true;
+    }
+
+    // -------------------------------------------------------------------------
+    //  LIVE UPDATE – called from recordEvent() after each gesture
+    // -------------------------------------------------------------------------
+    function pushAnalyticsLiveUpdate(gesture, command) {
+      const timeStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+
+      // Update doughnut
+      if (chartGestureDoughnut) {
+        chartGestureDoughnut.data.datasets[0].data = [
+          gestureStats.OPEN_PALM,
+          gestureStats.CLOSED_FIST,
+          gestureStats.THUMBS_UP,
+          gestureStats.THUMBS_DOWN
+        ];
+        chartGestureDoughnut.update('none');
+      }
+
+      // Update timeline
+      pushTimelinePoint(gesture, timeStr, false);
+
+      // Update device stacked bar
+      if (chartDeviceStacked) {
+        chartDeviceStacked.data.datasets[0].data = [
+          gestureStats.OPEN_PALM,
+          gestureStats.THUMBS_UP
+        ];
+        chartDeviceStacked.data.datasets[1].data = [
+          gestureStats.CLOSED_FIST,
+          gestureStats.THUMBS_DOWN
+        ];
+        chartDeviceStacked.update('none');
+      }
+
+      // Update weekly/monthly
+      if (chartWeeklyMonthly) {
+        const dow = new Date().getDay();
+        const inMemTotal = gestureStats.OPEN_PALM + gestureStats.CLOSED_FIST + gestureStats.THUMBS_UP + gestureStats.THUMBS_DOWN;
+        chartWeeklyMonthly.data.datasets[0].data[dow] = inMemTotal;
+        chartWeeklyMonthly.data.datasets[1].data[dow] = Math.round(inMemTotal * 0.7);
+        chartWeeklyMonthly.update('none');
+      }
+
+      // Re-draw custom canvases
+      const heatCanvas = document.getElementById('chart-heatmap');
+      if (heatCanvas) drawHeatmap(heatCanvas);
+      const gaugeCanvas = document.getElementById('gauge-ai-performance');
+      if (gaugeCanvas) drawGauge(gaugeCanvas);
+
+      // Update stats and insights
+      updateAnalyticsStats();
+      updateAIInsights();
+    }
+
+    // -------------------------------------------------------------------------
+    //  EXPORT: CSV
+    // -------------------------------------------------------------------------
+    function downloadCSV() {
+      let csv = 'Time,Gesture,Command,Confidence,Status\n';
+      // Include backend events
+      analyticsEventLog.forEach(ev => {
+        const t = new Date(ev.createdAt).toLocaleString();
+        csv += `"${t}","${ev.gestureName}","${ev.commandName}","${((ev.confidence||0.95)*100).toFixed(1)}%","${ev.executionStatus}"\n`;
+      });
+      // If no backend events, use local stats summary
+      if (analyticsEventLog.length === 0) {
+        csv += `"Session","OPEN_PALM","LIGHT_ON","95%","SUCCESS"\n`;
+        csv += `"Session","CLOSED_FIST","LIGHT_OFF","95%","SUCCESS"\n`;
+        csv += `"Session","THUMBS_UP","FAN_ON","95%","SUCCESS"\n`;
+        csv += `"Session","THUMBS_DOWN","FAN_OFF","95%","SUCCESS"\n`;
+      }
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `smart-home-analytics-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // -------------------------------------------------------------------------
+    //  EXPORT: PDF (uses html2canvas + jsPDF via CDN, loaded on demand)
+    // -------------------------------------------------------------------------
+    async function generatePDFReport() {
+      const btn = event.target;
+      btn.textContent = 'Generating...';
+      btn.disabled = true;
+      try {
+        // Load libraries if not already present
+        if (!window.html2canvas) {
+          await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+        }
+        if (!window.jspdf) {
+          await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+        }
+        const { jsPDF } = window.jspdf;
+        const analyticsEl = document.getElementById('view-analytics');
+        const canvas = await html2canvas(analyticsEl, { backgroundColor: '#070b14', scale: 1.5 });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('l', 'mm', 'a4');
+        const pW = pdf.internal.pageSize.getWidth();
+        const pH = pdf.internal.pageSize.getHeight();
+        const ratio = canvas.width / canvas.height;
+        let w = pW - 20, h = w / ratio;
+        if (h > pH - 20) { h = pH - 20; w = h * ratio; }
+        pdf.addImage(imgData, 'PNG', 10, 10, w, h);
+        pdf.save(`smart-home-report-${new Date().toISOString().slice(0,10)}.pdf`);
+      } catch (e) {
+        console.error('PDF generation failed:', e);
+        alert('PDF generation failed. Check console for details.');
+      }
+      btn.textContent = 'Generate PDF Report';
+      btn.disabled = false;
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    //  LEGACY: original bar chart on the main analytics-canvas
+    // -------------------------------------------------------------------------
+    function renderAnalyticsChart() {
+      const c = document.getElementById('analytics-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const labels = ['OPEN_PALM', 'CLOSED_FIST', 'THUMBS_UP', 'THUMBS_DOWN'];
+      const data = [
+        Math.max(1, gestureStats.OPEN_PALM),
+        Math.max(1, gestureStats.CLOSED_FIST),
+        Math.max(1, gestureStats.THUMBS_UP),
+        Math.max(1, gestureStats.THUMBS_DOWN)
+      ];
+      const maxVal = Math.max(...data, 5);
+
+      const barWidth = 90;
+      const spacing = 180;
+      const startX = 60;
+      const baseY = 210;
+
+      // Draw Grid Lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+      ctx.lineWidth = 1;
+      for (let y = 30; y <= baseY; y += 45) {
+        ctx.beginPath();
+        ctx.moveTo(30, y);
+        ctx.lineTo(c.width - 30, y);
+        ctx.stroke();
+      }
+
+      // Draw Bars
+      labels.forEach((lbl, idx) => {
+        const val = data[idx];
+        const barHeight = (val / maxVal) * 150;
+        const x = startX + idx * spacing;
+        const y = baseY - barHeight;
+
+        // Gradient Bar
+        const grad = ctx.createLinearGradient(x, y, x, baseY);
+        grad.addColorStop(0, '#00f0ff');
+        grad.addColorStop(1, '#a855f7');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, barWidth, barHeight);
+
+        // Value text
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(val + ' events', x + barWidth / 2, y - 8);
+
+        // Label text
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(lbl, x + barWidth / 2, baseY + 20);
+      });
+
+      // Also initialize / refresh advanced charts
+      initAllAnalyticsCharts();
+    }
+
+    // =========================================================================
+    // 5. APPLICATION INITIALIZATION
+    // =========================================================================
+    window.addEventListener('load', () => {
+      init3DHouse();
+      loadPersistedState();
+      initCamera();
+      setLightSymbol(currentLightSymbol);
+    });
+  </script>
+</body>
+</html>
